@@ -60,7 +60,19 @@ VICTOIRE : Or ≥ 100
 
 DÉFAITE : Ressources de déplacement ≤ 0
 
+UPDATE DU README :
 
 
 
+J'ai ajouté une case violette au loop hero qui mène a un mini jeu de cache cache simple.
+
+Une Ia qui patrouille de point en point dans la scene aléatoirement,animation d'idle de walk et de run avec blend space.
+
+Ia faites avec AI perception. 
+
+Le mini jeu consiste à atteindre le trésor (cube jaune) et évité d'être touché par l'IA. Si trésor atteint +20 or si contacte avce l'ennemi -10 PV (ressource pour avancé sur le plateau).
+
+J'ai également fait une game instance qui save les pv, or, case actuelle avant le lancement du mini jeu, ainsi qu'un code pour récupérer ces données là au begin play du plateau de jeu pour reprendre la progression. idem pour la revisite de case. 
+
+Parfois, revenir au plateau ne lance pas les widget pour une raison que je n'ai pas encore réussi à trouver.
 
