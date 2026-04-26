@@ -1,78 +1,196 @@
-Document de présentation : "L'Épreuve du Moussaillon"
+Le projet est un jeu de plateau en boucle où le joueur avance sur des cases en lançant un dé, déclenche des événements, et participe à des mini-jeux pour collecter de l'or. L'objectif final est d'atteindre 100 pièces d'or pour faire fortune.
 
 
 
-Pitch
+Architecture des niveaux
 
-Vous êtes un moussaillon. Le Roi des Pirates vous convoque :
-
-"Prouve ta valeur en amassant 100 pièces d'or... ou péris en mer !"
-
-Objectif : Atteindre 100 pièces d'or avant de mourir.
+Le projet est composé de 3 niveaux (scènes) :
 
 
 
-Mécaniques de jeu
+Niveau principal "Plateau" - Le jeu de plateau principal
 
-Le plateau
+Mini-jeu "Cache-Cache" - Infiltration avec IA ennemie
 
-12 cases disposées en boucle circulaire
-
-Types de cases : Combat, Trésor, Soin, Dialogue, Neutre
-
-Déplacement
-
-Clic sur "LANCER LE DÉ" → résultat aléatoire 1-6
-
-Déplacement automatique du nombre de cases indiqué
-
-La case d'arrivée déclenche son action
-
-Ressources de déplacements :
-
-Départ : 100
-
-Or :
-
-Départ : 0
-
-Objectif : 100
+Mini-jeu "Dé à Coudre" - Saut et esquive
 
 
 
-Les cases
 
-Case Combat : -20 ressources
 
-Case Trésor : +30 Or (une seule fois)
+Le niveau Plateau
 
-Case Soin : +20 ressources
+Structure des cases
 
-Case Dialogue : Affiche le message du Roi des pirates, update si on re-visite la case
-
-Case Neutre : Aucun effet
+Toutes les cases du plateau sont des variations d'un modèle de base appelé BP\_Case. Chaque case possède un tag qui définit son type et sa couleur :
 
 
 
-Conditions de fin
+Dialogue (bleu) : Affiche des dialogues avec des personnages
 
-VICTOIRE : Or ≥ 100
+Combat (rouge) : Enlève des ressources au joueur
 
-DÉFAITE : Ressources de déplacement ≤ 0
+Soin (vert) : Redonne des ressources au joueur
 
-UPDATE DU README :
+Trésor (jaune) : Donne de l'or
+
+Mini-jeu Cache-Cache (rose) : Lance le premier mini-jeu
+
+Mini-jeu Dé à Coudre (violet) : Lance le second mini-jeu
 
 
 
-J'ai ajouté une case violette au loop hero qui mène a un mini jeu de cache cache simple.
+Mécanique de déplacement
 
-Une Ia qui patrouille de point en point dans la scene aléatoirement,animation d'idle de walk et de run avec blend space.
+Le joueur lance un dé virtuel qui génère un nombre aléatoire entre 1 et 6. Ce nombre détermine de combien de cases le joueur avance. Chaque lancer de dé consomme des PV (aussi appelés ressources).
 
-Ia faites avec AI perception. 
 
-Le mini jeu consiste à atteindre le trésor (cube jaune) et évité d'être touché par l'IA. Si trésor atteint +20 or si contacte avce l'ennemi -10 PV (ressource pour avancé sur le plateau).
 
-J'ai également fait une game instance qui save les pv, or, case actuelle avant le lancement du mini jeu, ainsi qu'un code pour récupérer ces données là au begin play du plateau de jeu pour reprendre la progression. idem pour la revisite de case. 
+Mini-jeu 1 : Cache-Cache
 
-Parfois, revenir au plateau ne lance pas les widget pour une raison que je n'ai pas encore réussi à trouver.
+Objectif
+
+Aller d'un point A (départ) à un point B (trésor) sans se faire attraper par l'intelligence artificielle ennemie.
+
+Fonctionnement de l'IA
+
+L'IA patrouille de manière autonome entre des points de patrouille placés dans la scène. Elle choisit ces points de manière aléatoire.
+
+Lorsque l'IA détecte le joueur grâce au système de perception (AI Perception), elle le poursuit. Si le joueur entre dans la zone d'attaque de l'IA (une zone de collision en forme de boîte), elle l'attaque.
+
+Le système de perte de vue est déjà implémenté : si l'IA perd le joueur de vue, elle arrête de le poursuivre et reprend sa patrouille.
+
+Victoire et défaite
+
+
+
+Victoire : Atteindre le point B (trésor) → retour au plateau + gain d'or
+
+Défaite : Se faire toucher par l'IA → retour au plateau + perte de ressources/PV
+
+
+
+
+
+Mini-jeu 2 : Dé à Coudre
+
+Principe
+
+Une plateforme est positionnée en hauteur. En bas se trouve une piscine représentée par un carré divisé en 25 cubes (grille 5×5).
+
+Mécanique de jeu
+
+
+
+Le joueur saute de la plateforme vers la piscine
+
+Là où il atterrit, un cube apparaît visuellement
+
+Le joueur est immédiatement téléporté de retour sur la plateforme
+
+Il doit sauter à nouveau en évitant les cubes déjà apparus
+
+
+
+Système de cubes
+
+Les 25 cubes sont déjà présents dans la scène mais sont invisibles et sans collision au départ.
+
+Lorsque le joueur touche un cube :
+
+
+
+Si le cube n'a jamais été touché : il devient visible, la collision s'active, et l'information "cube déjà touché" est sauvegardée → le joueur est téléporté sur la plateforme
+
+Si le cube a déjà été touché : c'est la défaite immédiate
+
+
+
+Victoire et défaite
+
+
+
+Victoire : Faire apparaître tous les 25 cubes → gain d'or
+
+Défaite : Toucher un cube déjà visible → perte de ressources
+
+
+
+
+
+Système de sauvegarde entre niveaux
+
+Le problème
+
+Lorsque le joueur passe du plateau à un mini-jeu puis revient, il ne doit pas perdre sa progression : position sur le plateau, ressources restantes, or accumulé.
+
+La solution : données persistantes (Game Instance)
+
+Le projet utilise un conteneur de données persistantes (la Game Instance) qui conserve les informations importantes même lors des changements de niveau.
+
+Variables sauvegardées
+
+
+
+PV (ressources actuelles du joueur)
+
+Or (pièces d'or collectées)
+
+Case Index (numéro de la case où se trouve le joueur)
+
+
+
+Processus de sauvegarde
+
+Avant de lancer un mini-jeu :
+
+
+
+La fonction "Sauvegarder État" est appelée
+
+Elle copie les valeurs actuelles (PV, Or, Case Index) dans les données persistantes
+
+Elle active un indicateur (booléen) qui signale qu'une sauvegarde existe
+
+Le mini-jeu est lancé
+
+
+
+Au retour sur le plateau (au démarrage) :
+
+
+
+Le système vérifie si l'indicateur de sauvegarde est activé
+
+Si OUI : Les variables du joueur sont remplacées par celles des données persistantes + le joueur est téléporté sur la case dont l'index correspond
+
+Si NON : Comportement normal de début de partie
+
+
+
+Ce système permet de :
+
+
+
+Reprendre exactement où on s'était arrêté
+
+Conserver les gains ou pertes des mini-jeux
+
+Garder la continuité de l'expérience de jeu
+
+
+
+
+
+Résumé du flux de jeu
+
+
+
+Le joueur lance le dé et avance (dépense des ressources)
+
+La case d'arrivée déclenche un effet (dialogue, combat, soin, trésor, ou mini-jeu)
+
+Si c'est un mini-jeu : sauvegarde → changement de niveau → victoire ou défaite → restauration au retour
+
+Le joueur continue jusqu'à atteindre 100 or (victoire) ou tomber à 0 ressources (défaite)
 
